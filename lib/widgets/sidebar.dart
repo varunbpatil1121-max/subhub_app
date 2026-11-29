@@ -18,8 +18,18 @@ class Sidebar extends StatelessWidget {
   final ValueChanged<Service> onEdit;
   final ValueChanged<Service> onToggleMute;
   final void Function(int oldIndex, int newIndex) onReorder;
+
+  /// Whether the signed-in person may edit, mute, move or remove [Service].
+  /// Members can't change team services, only their own.
+  final bool Function(Service) canManage;
   final VoidCallback onAdd;
   final VoidCallback onOpenSettings;
+
+  /// The built-in Tasks button above the services.
+  final bool tasksActive;
+  final VoidCallback onOpenTasks;
+  final Listenable tasksListenable;
+  final int Function() tasksUnread;
 
   const Sidebar({
     super.key,
@@ -32,8 +42,13 @@ class Sidebar extends StatelessWidget {
     required this.onEdit,
     required this.onToggleMute,
     required this.onReorder,
+    required this.canManage,
     required this.onAdd,
     required this.onOpenSettings,
+    required this.tasksActive,
+    required this.onOpenTasks,
+    required this.tasksListenable,
+    required this.tasksUnread,
   });
 
   /// Unread across every service that isn't muted.
@@ -70,8 +85,20 @@ class Sidebar extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: 14),
+          ListenableBuilder(
+            listenable: tasksListenable,
+            builder: (context, _) => _TasksButton(
+              active: tasksActive,
+              unread: tasksUnread(),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onOpenTasks();
+              },
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 4),
+            padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
             child: Container(
               height: 2,
               decoration: BoxDecoration(
@@ -95,21 +122,27 @@ class Sidebar extends StatelessWidget {
               ),
               itemBuilder: (context, i) {
                 final s = services[i];
-                return ReorderableDragStartListener(
-                  key: ValueKey(s.id),
-                  index: i,
-                  child: _ServiceIcon(
-                    service: s,
-                    tab: tabs[s.id],
-                    shortcut: i < 9 ? '⌘${i + 1}' : null,
-                    active: s.id == activeId,
-                    onTap: () => onSelect(s),
-                    onRemove: () => onRemove(s),
-                    onReload: () => onReload(s),
-                    onEdit: () => onEdit(s),
-                    onToggleMute: () => onToggleMute(s),
-                  ),
+                final manage = canManage(s);
+                final icon = _ServiceIcon(
+                  service: s,
+                  tab: tabs[s.id],
+                  shortcut: i < 9 ? '⌘${i + 1}' : null,
+                  active: !tasksActive && s.id == activeId,
+                  canManage: manage,
+                  onTap: () => onSelect(s),
+                  onRemove: () => onRemove(s),
+                  onReload: () => onReload(s),
+                  onEdit: () => onEdit(s),
+                  onToggleMute: () => onToggleMute(s),
                 );
+                // Only services this person manages can be dragged.
+                return manage
+                    ? ReorderableDragStartListener(
+                        key: ValueKey(s.id),
+                        index: i,
+                        child: icon,
+                      )
+                    : KeyedSubtree(key: ValueKey(s.id), child: icon);
               },
             ),
           ),
@@ -141,11 +174,79 @@ class Sidebar extends StatelessWidget {
   }
 }
 
+/// Built-in Tasks entry. Same shape as a service icon so the rail looks even.
+class _TasksButton extends StatelessWidget {
+  final bool active;
+  final int unread;
+  final VoidCallback onTap;
+
+  const _TasksButton({
+    required this.active,
+    required this.unread,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const color = Color(0xFF22C55E);
+    return Tooltip(
+      message: 'Tasks',
+      preferBelow: false,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 4,
+              height: active ? 30 : 0,
+              decoration: const BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.horizontal(
+                  right: Radius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: active
+                      ? color.withValues(alpha: 0.16)
+                      : scheme.surface.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(active ? 16 : 24),
+                  border: Border.all(
+                    color: active
+                        ? color
+                        : scheme.outline.withValues(alpha: 0.6),
+                    width: active ? 2 : 1,
+                  ),
+                ),
+                child: Icon(
+                  Icons.task_alt_rounded,
+                  color: active ? color : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ServiceIcon extends StatelessWidget {
   final Service service;
   final ServiceTab? tab;
   final String? shortcut;
   final bool active;
+  final bool canManage;
   final VoidCallback onTap;
   final VoidCallback onRemove;
   final VoidCallback onReload;
@@ -157,6 +258,7 @@ class _ServiceIcon extends StatelessWidget {
     required this.tab,
     required this.shortcut,
     required this.active,
+    required this.canManage,
     required this.onTap,
     required this.onRemove,
     required this.onReload,
@@ -191,21 +293,36 @@ class _ServiceIcon extends StatelessWidget {
       ),
       items: [
         item('reload', Icons.refresh_rounded, 'Reload'),
-        item('edit', Icons.edit_outlined, 'Edit name & colour'),
-        item(
-          'mute',
-          service.muted
-              ? Icons.notifications_active_outlined
-              : Icons.notifications_off_outlined,
-          service.muted ? 'Unmute badge' : 'Mute badge',
-        ),
-        const PopupMenuDivider(),
-        item(
-          'remove',
-          Icons.delete_outline_rounded,
-          'Remove from sidebar',
-          color: Theme.of(context).colorScheme.error,
-        ),
+        if (canManage) ...[
+          item('edit', Icons.edit_outlined, 'Edit name & colour'),
+          item(
+            'mute',
+            service.muted
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            service.muted ? 'Unmute badge' : 'Mute badge',
+          ),
+          const PopupMenuDivider(),
+          item(
+            'remove',
+            Icons.delete_outline_rounded,
+            'Remove from sidebar',
+            color: Theme.of(context).colorScheme.error,
+          ),
+        ] else
+          PopupMenuItem<String>(
+            enabled: false,
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 18),
+                const SizedBox(width: 12),
+                Text(
+                  'Team service · admin manages',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
       ],
     );
     switch (choice) {

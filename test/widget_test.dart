@@ -8,15 +8,18 @@ void main() {
   test('first launch gets the default services', () async {
     SharedPreferences.setMockInitialValues({});
     final services = await ServiceStore().load();
-    expect(services.map((s) => s.id),
-        containsAll(['gmail', 'github', 'meet']));
+    expect(services.map((s) => s.id), containsAll(['gmail', 'github', 'meet']));
   });
 
   test('saved services come back in the same order', () async {
     SharedPreferences.setMockInitialValues({});
     final store = ServiceStore();
     final custom = const Service(
-        id: 'x', name: 'Jenkins', url: 'https://ci.example.com', colorValue: 1);
+      id: 'x',
+      name: 'Jenkins',
+      url: 'https://ci.example.com',
+      colorValue: 1,
+    );
     await store.save([defaultServices[1], custom]);
 
     final loaded = await store.load();
