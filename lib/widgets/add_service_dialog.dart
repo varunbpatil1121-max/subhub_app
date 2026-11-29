@@ -4,7 +4,9 @@ import '../models/service.dart';
 
 /// Lets the user pick a suggested app or add any website by URL.
 Future<Service?> showAddServiceDialog(
-    BuildContext context, List<Service> existing) {
+  BuildContext context,
+  List<Service> existing,
+) {
   return showDialog<Service>(
     context: context,
     builder: (_) => _AddServiceDialog(existing: existing),
@@ -25,8 +27,14 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
   String? _error;
 
   static const _palette = [
-    0xFF4285F4, 0xFFEA4335, 0xFF34A853, 0xFFFBBC05,
-    0xFF8E24AA, 0xFF00ACC1, 0xFFF4511E, 0xFF6D4C41,
+    0xFF4285F4,
+    0xFFEA4335,
+    0xFF34A853,
+    0xFFFBBC05,
+    0xFF8E24AA,
+    0xFF00ACC1,
+    0xFFF4511E,
+    0xFF6D4C41,
   ];
 
   @override
@@ -65,9 +73,10 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
   @override
   Widget build(BuildContext context) {
     final existingIds = widget.existing.map((s) => s.id).toSet();
-    final available = [...defaultServices, ...suggestedServices]
-        .where((s) => !existingIds.contains(s.id))
-        .toList();
+    final available = [
+      ...defaultServices,
+      ...suggestedServices,
+    ].where((s) => !existingIds.contains(s.id)).toList();
 
     return AlertDialog(
       title: const Text('Add a service'),
@@ -86,11 +95,13 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
                 children: [
                   for (final s in available)
                     ActionChip(
-                      avatar: Image.network(s.iconUrl,
-                          width: 16,
-                          height: 16,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.public, size: 16)),
+                      avatar: Image.network(
+                        s.iconUrl,
+                        width: 16,
+                        height: 16,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.public, size: 16),
+                      ),
                       label: Text(s.name),
                       onPressed: () => Navigator.pop(context, s),
                     ),
@@ -125,8 +136,9 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: _submitCustom, child: const Text('Add')),
       ],
     );

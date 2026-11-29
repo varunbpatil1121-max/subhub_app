@@ -25,6 +25,8 @@ class ServiceStore {
   Future<void> save(List<Service> services) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-        _key, jsonEncode(services.map((s) => s.toJson()).toList()));
+      _key,
+      jsonEncode(services.map((s) => s.toJson()).toList()),
+    );
   }
 }
