@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "103335344800",
+    "project_id": "subhub-13b18",
+    "storage_bucket": "subhub-13b18.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:103335344800:android:c19d04d66aae95d193e7c5",
+        "android_client_info": {
+          "package_name": "com.SubHub.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnK6YCROeOAw3nXRk16KRZPAhF-yVb2ys"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

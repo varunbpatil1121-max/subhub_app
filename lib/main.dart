@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,6 +26,11 @@ import 'widgets/sidebar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase is only configured for Android (android/app/google-services.json).
+  // Other platforms need their own config before this can be widened.
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    await Firebase.initializeApp();
+  }
   // Load the saved theme and accounts first so the app doesn't flash the
   // wrong theme or the login screen for someone already signed in.
   final auth = AuthService();
